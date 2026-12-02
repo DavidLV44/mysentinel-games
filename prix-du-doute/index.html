@@ -1,0 +1,1131 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Le Prix du Doute</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout : une colonne, une seule carte de jeu.
+   Univers = le rayon promo du supermarché : étiquette jaune, prix en rouge,
+   et un ticket de caisse en guise de tableau des scores. */
+:root{
+  --bg:#ECE9E4; --surface:#FFFFFF; --well:#F5F2EE; --ink:#1F1B17; --muted:#625B53; --line:#DAD4CB;
+  --edge:#1F1B17; --drop:#1F1B17; --shade:rgba(31,27,23,.28);
+  --brand:#2E2925; --brand-ink:#FBF7F0;
+  --promo:#FFD60A; --promo-ink:#C8102E; --promo-dark:#1B1400; --on-red:#FFFFFF;
+  --paper:#FBF9F1; --paper-ink:#1F2531; --paper-muted:#6B7080; --paper-line:#C9C5B6;
+  --good:#12804A; --warn:#8F6400; --bad:#C8102E;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Courier New",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141210; --surface:#1F1C19; --well:#191714; --ink:#F2EEE8; --muted:#ABA195; --line:#39332D;
+  --edge:#564C43; --drop:#070605; --shade:rgba(0,0,0,.6);
+  --brand:#F1E3BE; --brand-ink:#1A1610;
+  --good:#45CF8B; --warn:#F2BD45; --bad:#FF7084; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#141210; --surface:#1F1C19; --well:#191714; --ink:#F2EEE8; --muted:#ABA195; --line:#39332D;
+  --edge:#564C43; --drop:#070605; --shade:rgba(0,0,0,.6);
+  --brand:#F1E3BE; --brand-ink:#1A1610;
+  --good:#45CF8B; --warn:#F2BD45; --bad:#FF7084; color-scheme:dark;
+}
+
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:18px 32px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:540px;display:flex;flex-direction:column;gap:14px;min-width:0}
+p,h1,h2,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+.wait{visibility:hidden}
+
+/* en-tête */
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.logo{font-family:var(--display);font-weight:800;font-size:clamp(26px,7.4vw,34px);line-height:1;text-transform:uppercase;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logo b{background:var(--promo);color:var(--promo-ink);font-style:italic;padding:2px 10px 3px 8px;border-radius:6px;
+  transform:rotate(-3deg);display:inline-block;border:2px solid var(--promo-dark)}
+.logo small{font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:.16em;color:var(--muted);align-self:flex-end;padding-bottom:3px}
+.streak{font-weight:700;font-size:14px;background:var(--surface);border:2px solid var(--edge);border-radius:99px;padding:3px 12px;white-space:nowrap}
+.news{font-size:14.5px;line-height:1.4;background:var(--brand);color:var(--brand-ink);border-radius:10px;padding:9px 13px}
+
+/* carte */
+.card{background:var(--surface);border:2px solid var(--edge);border-radius:18px;padding:18px;box-shadow:0 6px 0 var(--drop);
+  display:flex;flex-direction:column;gap:16px;min-width:0}
+.scr{display:flex;flex-direction:column;gap:14px;min-width:0}
+.hud{display:flex;flex-direction:column;gap:8px}
+.hud-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rlabel{font-family:var(--display);font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.06em}
+.rlabel em{font-style:normal;color:var(--brand)}
+.score{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.score b{color:var(--ink);font-size:16px}
+.pips{display:flex;gap:5px}
+.pip{flex:1;height:8px;border-radius:99px;background:var(--line)}
+.pip:last-child{flex:2}
+.pip.now{background:var(--brand)}.pip.g{background:var(--good)}.pip.w{background:var(--warn)}.pip.b{background:var(--bad)}
+
+/* éclaté promo */
+.burst{position:relative;flex:none;width:132px;aspect-ratio:1;display:grid;place-items:center;isolation:isolate;text-align:center}
+.burst::before,.burst::after{content:"";position:absolute;inset:11%;background:var(--promo);z-index:-1;border-radius:5px}
+.burst::after{transform:rotate(45deg)}
+.burst>span{font-family:var(--display);font-weight:800;font-style:italic;color:var(--promo-ink);text-transform:uppercase;
+  line-height:.92;font-size:19px;transform:rotate(-6deg);display:block}
+.burst>span b{display:block;font-size:54px;line-height:.85}
+.burst.big{width:172px}
+.burst.big>span small{display:block;font-family:var(--body);font-style:normal;font-weight:700;font-size:11px;letter-spacing:.16em;color:var(--promo-dark);line-height:1.2}
+.burst.big>span b{font-size:33px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.burst.big>span i{display:block;font-family:var(--body);font-style:normal;font-weight:600;font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--promo-dark);line-height:1.2}
+.pop{animation:pop .45s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pop{from{transform:scale(.55) rotate(-16deg);opacity:0}to{transform:none;opacity:1}}
+
+/* intro */
+.hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,7.6vw,36px);line-height:1.02;text-wrap:balance;
+  flex:1 1 160px;min-width:0;text-transform:uppercase}
+.lead{color:var(--muted)}
+.rules{display:flex;flex-direction:column;gap:8px}
+.rules li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:10px 12px;background:var(--well);border-radius:10px;font-size:15px;line-height:1.35}
+.rules .k{grid-area:1/1;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:17px}
+.rules .k.fin{color:var(--bad)}
+.rules .v{grid-area:2/1/3/3;color:var(--muted);min-width:0}
+.rules .pt{grid-area:1/2;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiny{font-size:13px;color:var(--muted);text-align:center}
+
+/* produits */
+.glyph{flex:none;width:58px;height:58px;border-radius:14px;background:var(--surface);border:2px solid var(--edge);display:grid;place-items:center;color:var(--brand)}
+.glyph svg{width:32px;height:32px}
+.q{font-family:var(--display);font-weight:800;font-size:clamp(24px,6.6vw,30px);line-height:1.05;text-transform:uppercase;text-wrap:balance}
+.duo{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{font:inherit;color:var(--ink);background:var(--well);border:2px solid var(--edge);border-radius:14px;padding:14px 10px 12px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;min-width:0;
+  box-shadow:0 4px 0 var(--drop);transition:transform .08s,box-shadow .08s}
+.opt:hover:not(:disabled){background:var(--surface)}
+.opt:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 var(--drop)}
+.opt:disabled{cursor:default;box-shadow:none;color:var(--ink)}
+.opt.picked{outline:3px solid var(--brand);outline-offset:2px}
+.opt.lose .glyph,.opt.lose .oname,.opt.lose .odesc{opacity:.6}
+.oname{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.08;text-wrap:balance}
+.odesc{font-size:13px;color:var(--muted);line-height:1.3}
+.oprice{font-family:var(--display);font-weight:800;font-style:italic;font-size:24px;line-height:1.1;background:var(--promo);color:var(--promo-ink);
+  border:2px solid var(--promo-dark);border-radius:6px;padding:1px 9px 2px;margin-top:4px;transform:rotate(-2deg);font-variant-numeric:tabular-nums;white-space:nowrap}
+.owin{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--good)}
+.vs{position:absolute;left:50%;top:32px;transform:translateX(-50%);background:var(--ink);color:var(--surface);font-family:var(--display);
+  font-weight:800;font-size:14px;border-radius:99px;padding:4px 7px;line-height:1;pointer-events:none}
+
+.finband{align-self:flex-start;background:var(--promo-ink);color:var(--on-red);font-family:var(--display);font-weight:700;font-size:16px;
+  letter-spacing:.08em;text-transform:uppercase;padding:3px 12px;border-radius:6px;transform:rotate(-1.5deg)}
+.prod{display:flex;gap:14px;align-items:center;min-width:0}
+.prod .glyph{background:var(--well)}
+.prod>div{min-width:0}
+.pname{font-family:var(--display);font-weight:800;font-size:clamp(24px,6.6vw,30px);line-height:1.04;text-wrap:balance;text-transform:uppercase}
+.pdesc{font-size:14.5px;color:var(--muted);line-height:1.35}
+
+/* étiquette + curseur */
+.play{display:flex;flex-direction:column;gap:12px}
+.tagbox{align-self:center;background:var(--promo);border:2px solid var(--promo-dark);border-radius:12px;padding:8px 26px 10px 34px;text-align:center;
+  position:relative;transform:rotate(-1.5deg);box-shadow:0 4px 0 var(--drop);min-width:220px;max-width:100%}
+.tagbox::before{content:"";position:absolute;left:11px;top:50%;width:10px;height:10px;margin-top:-7px;border-radius:50%;background:var(--surface);border:2px solid var(--promo-dark)}
+.tagbox .lbl{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--promo-dark)}
+.tagprice{display:block;font-family:var(--display);font-weight:800;font-style:italic;font-size:clamp(48px,14vw,64px);line-height:1;color:var(--promo-ink);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;background:transparent;height:42px;margin:0;display:block}
+input[type=range]:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:10px}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:var(--well);border:2px solid var(--edge)}
+input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:var(--well);border:2px solid var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:50%;background:var(--promo);
+  border:2px solid var(--promo-dark);cursor:grab;box-shadow:0 3px 0 var(--drop)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--promo);border:2px solid var(--promo-dark);cursor:grab}
+.scale{position:relative;height:18px;margin:-6px 17px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.scale span:first-child{transform:none;margin-left:-12px}
+.scale span:last-child{transform:translateX(-100%);margin-left:12px}
+.fine{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nudge{font-family:var(--body);font-weight:700;font-size:16px;min-height:46px;border-radius:12px;border:2px solid var(--edge);background:var(--surface);
+  color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.nudge:active{background:var(--well)}
+
+/* révélation */
+.after{display:flex;flex-direction:column;gap:12px}
+.ruler{position:relative;height:74px;margin:0 8px}
+.r-track{position:absolute;left:0;right:0;top:35px;height:6px;border-radius:99px;background:var(--line)}
+.r-dot{position:absolute;top:38px;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--edge)}
+.r-dot.me{background:var(--brand)}.r-dot.real{background:var(--promo);border-color:var(--promo-dark)}
+.r-lab{position:absolute;transform:translateX(-50%);font-size:12.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.r-lab.me{top:6px;color:var(--brand)}.r-lab.real{top:52px}
+.revrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.facts{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.verdict{font-family:var(--display);font-weight:800;font-size:clamp(22px,6vw,27px);line-height:1.08;text-wrap:balance}
+.kv{font-size:14.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kv b{color:var(--ink)}
+.note{font-size:15px;line-height:1.4;background:var(--well);border-radius:10px;padding:10px 12px}
+.pts{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pts.g{color:var(--good)}.pts.w{color:var(--warn)}.pts.b{color:var(--bad)}
+
+/* ticket de caisse */
+.ticket-wrap{filter:drop-shadow(0 8px 10px var(--shade));width:100%;max-width:400px;margin:0 auto}
+.ticket{--z:7px;background:var(--paper);color:var(--paper-ink);font-family:var(--mono);font-size:13.5px;line-height:1.45;padding:18px 16px 28px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%;
+  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%}
+.t-head{font-weight:600;text-align:center;letter-spacing:.08em;font-size:15px}
+.t-sub{text-align:center;color:var(--paper-muted);font-size:12.5px}
+.t-rule{border-top:1.5px dashed var(--paper-line);margin:10px 0}
+.t-lines{display:flex;flex-direction:column;gap:9px}
+.t-l{display:flex;gap:8px;align-items:baseline}
+.t-k{flex:none;width:52px;font-weight:600;font-size:12px}
+.t-n{flex:1;min-width:0;overflow-wrap:anywhere}
+.t-p{flex:none;min-width:46px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.t-d{color:var(--paper-muted);font-size:12px;padding-left:60px}
+.t-d span{white-space:nowrap}
+.t-total{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:19px}
+.t-of{display:flex;justify-content:space-between;gap:10px;color:var(--paper-muted);font-size:12.5px;flex-wrap:wrap}
+.t-grid{text-align:center;font-size:24px;letter-spacing:4px;line-height:1.3}
+.t-thanks{text-align:center;font-size:12.5px;letter-spacing:.06em;margin-top:4px}
+.barcode{height:34px;margin:10px auto 0;width:68%;background:repeating-linear-gradient(90deg,var(--paper-ink) 0 2px,transparent 2px 4px,var(--paper-ink) 4px 5px,transparent 5px 9px,var(--paper-ink) 9px 12px,transparent 12px 14px)}
+.rankbox{text-align:center;display:flex;flex-direction:column;gap:3px}
+.ranklbl{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.rank{font-family:var(--display);font-weight:800;font-size:clamp(26px,7.4vw,34px);line-height:1.02;text-transform:uppercase;text-wrap:balance}
+.ranksub{color:var(--muted);font-size:15px}
+.next{text-align:center;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tip{font-size:14.5px;line-height:1.4;background:var(--well);border-radius:10px;padding:10px 12px}
+#sharebox{width:100%;min-height:96px;font-family:var(--mono);font-size:13px;border:2px solid var(--edge);border-radius:10px;padding:8px;
+  background:var(--well);color:var(--ink);resize:none}
+
+/* boutons */
+.btn{font-family:var(--display);font-weight:800;font-size:21px;letter-spacing:.05em;text-transform:uppercase;width:100%;padding:12px 14px;
+  border-radius:14px;background:var(--promo);color:var(--promo-dark);border:2px solid var(--promo-dark);box-shadow:0 5px 0 var(--drop);
+  cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 0 0 var(--drop)}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--edge)}
+.btn:focus-visible,.opt:focus-visible,.nudge:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.row2{display:flex;gap:10px;flex-wrap:wrap}
+.row2>*{flex:1 1 170px}
+.foot{font-size:12.5px;color:var(--muted);text-align:center}
+.foot a,.disc a{color:inherit;font-weight:700}
+.edswitch{display:flex;gap:6px;background:var(--well);border-radius:12px;padding:4px}
+.edswitch button{flex:1;font:inherit;font-weight:700;font-size:14.5px;border:0;border-radius:9px;padding:8px 6px;background:transparent;color:var(--muted);cursor:pointer}
+.edswitch button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 2px var(--edge)}
+.edswitch button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.shop{display:flex;flex-direction:column;gap:10px;border-top:2px dashed var(--line);padding-top:14px}
+.shop-h{font-family:var(--display);font-weight:800;font-size:24px;text-transform:uppercase;line-height:1.05}
+.shop-sub{font-size:14.5px;color:var(--muted)}
+.shoplist{display:flex;flex-direction:column;gap:8px}
+.shoplist li{display:flex;align-items:center;gap:12px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;min-width:0}
+.shoplist .glyph{width:44px;height:44px;border-radius:10px;background:var(--well);border-width:0}
+.shoplist .glyph svg{width:24px;height:24px}
+.shoplist .nm{flex:1;min-width:0;font-weight:700;line-height:1.25}
+.shoplist .nm small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.shoplist a{flex:none;font-weight:700;font-size:14px;color:var(--promo-dark);background:var(--promo);border:2px solid var(--promo-dark);border-radius:9px;padding:6px 10px;text-decoration:none;white-space:nowrap}
+.shoplist a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.disc{font-size:12.5px;color:var(--muted);line-height:1.4}
+.fb{display:flex;flex-direction:column;gap:12px;border-top:2px dashed var(--line);padding-top:14px}
+.fbq{display:flex;flex-direction:column;gap:6px}
+.fbl{font-weight:700;font-size:15px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{flex:1 1 90px;font:inherit;font-weight:600;font-size:15px;min-height:44px;border:2px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--promo);color:var(--promo-dark);border-color:var(--promo-dark)}
+.chips button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#fb-text,#fb-box{width:100%;box-sizing:border-box;font:inherit;font-size:15px;border:2px solid var(--edge);border-radius:10px;padding:8px 10px;background:var(--well);color:var(--ink);resize:vertical}
+#fb-box{font-family:var(--mono);font-size:13px;min-height:120px}
+.fbmsg{font-size:14.5px;font-weight:600;color:var(--good)}
+.fbmsg.err{color:var(--bad)}
+.fbmsg:empty{display:none}
+button.logo{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}
+button.logo:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--brand);outline-offset:4px;border-radius:6px}
+.duo2,.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt.big{padding:16px 10px}
+.opt.big .oname{font-size:26px;text-transform:uppercase}
+.opt.num{padding:12px 8px}
+.opt.num .oname{font-size:30px;font-variant-numeric:tabular-nums}
+.opt.right{border-color:var(--good);box-shadow:inset 0 0 0 3px var(--good)}
+.hint{font-size:15px;color:var(--muted)}
+.ranklist{display:flex;flex-direction:column;gap:9px}
+.ritem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--well);border:2px solid var(--edge);
+  border-radius:14px;padding:10px 12px;cursor:pointer;box-shadow:0 3px 0 var(--drop);min-width:0}
+.ritem:disabled{cursor:default;box-shadow:none;color:var(--ink)}
+.ritem:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.ritem .glyph{width:46px;height:46px;border-radius:10px;border-width:0;background:var(--surface)}
+.ritem .glyph svg{width:26px;height:26px}
+.ritem .nm{flex:1;min-width:0;font-family:var(--display);font-weight:700;font-size:20px;line-height:1.1}
+.ritem .nm small{display:block;font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted);line-height:1.3}
+.ritem .oprice{flex:none;font-size:18px;margin-top:0}
+.rbadge{flex:none;width:34px;height:34px;border-radius:50%;border:2px dashed var(--muted);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:20px}
+.rbadge.on{background:var(--promo);color:var(--promo-dark);border:2px solid var(--promo-dark)}
+.rbadge.ok{background:var(--good);color:var(--surface);border:2px solid var(--good)}
+.rbadge.ko{background:var(--bad);color:var(--surface);border:2px solid var(--bad)}
+.rbadge.ok::after{content:"✓"}.rbadge.ko::after{content:"✗"}
+.linkbtn{align-self:center;background:none;border:0;padding:8px 4px;font:inherit;font-weight:700;font-size:15.5px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+  <symbol id="g-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="g-watch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V2h6v4M9 18v4h6v-4M12 10v2.5l1.8 1"/></symbol>
+  <symbol id="g-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h10l-1.2 14H7.2z"/><path d="M16 10h2.5a2 2 0 0 1 2 2v1.5a2 2 0 0 1-2 2h-3"/><path d="M10 7l2-5"/></symbol>
+  <symbol id="g-console" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><rect x="8.5" y="4.5" width="7" height="6" rx="1"/><path d="M9 15.5h3M10.5 14v3"/><circle cx="15" cy="15.5" r=".8"/></symbol>
+  <symbol id="g-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9.5h8M12 13v3"/></symbol>
+  <symbol id="g-gun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="8" rx="2"/><path d="M12 10v5M9 15h6l-1 7h-4z"/></symbol>
+  <symbol id="g-reader" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8.5 7h7M8.5 10.5h7M8.5 14h4.5"/></symbol>
+  <symbol id="g-buds" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 21v-9H8a3.5 3.5 0 0 1 0-7h.5a3 3 0 0 1 3 3v1"/><path d="M14.5 21v-9H16a3.5 3.5 0 0 0 0-7h-.5a3 3 0 0 0-3 3v1"/></symbol>
+  <symbol id="g-vr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7.5" width="19" height="10" rx="3"/><path d="M9.5 17.5l1.2-2.2h2.6l1.2 2.2"/><circle cx="8" cy="12" r="1.2"/><circle cx="16" cy="12" r="1.2"/></symbol>
+  <symbol id="g-ring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="6.5"/><path d="M8.5 8 10 3h4l1.5 5"/></symbol>
+  <symbol id="g-head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="2.5" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="17" y="14" width="4.5" height="6.5" rx="1.8"/></symbol>
+  <symbol id="g-pad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M6.5 12h3M8 10.5v3"/><circle cx="15.3" cy="11" r=".8"/><circle cx="17.5" cy="13" r=".8"/></symbol>
+  <symbol id="g-wand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9.5" y="2" width="5" height="11" rx="2.5"/><path d="M12 13v9M9.5 5.5h5M9.5 8.5h5"/></symbol>
+  <symbol id="g-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="14" r="3.5"/><circle cx="18" cy="14" r="3.5"/><path d="M9.5 14h5M2.5 11 4 8h3M21.5 11 20 8h-3"/></symbol>
+  <symbol id="g-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
+  <symbol id="g-pot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12l-1 9.2a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8z"/><path d="M3.5 11.5H6M18 11.5h2.5M8.5 6h7M12 6V3.5"/></symbol>
+  <symbol id="g-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/><path d="M7 12h2.5l1.2-2 2 4 1.2-2H17"/></symbol>
+  <symbol id="g-stamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="1" stroke-dasharray="2.2 2"/><rect x="8" y="7" width="8" height="8" rx="1"/></symbol>
+  <symbol id="g-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M10.5 8.8v4.4l3.8-2.2z"/></symbol>
+  <symbol id="g-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="g-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
+  <symbol id="g-passport" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2"/><circle cx="12" cy="10" r="3.5"/><path d="M9 17h6"/></symbol>
+  <symbol id="g-shelf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="1"/><path d="M5 8.5h14M5 14.5h14M8 5.5v3M10.5 5v3.5M9 11v3.5M15.5 17v4.5"/></symbol>
+  <symbol id="g-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a5 5 0 0 0 10 0V3"/><path d="M11 14v2a4 4 0 0 0 8 0v-2"/><circle cx="19" cy="12" r="2"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="head">
+    <button class="logo" id="logo" type="button" aria-label="Le Prix du Doute, retour à l'accueil">Le Prix du <b>Doute</b> <small id="edlabel">BONS PLANS</small></button>
+    <div class="streak" id="streak" hidden></div>
+  </header>
+  <p class="news" id="news"><b>Une partie par jour.</b> Les mêmes produits pour tout le monde, à comparer entre collègues.</p>
+
+  <main class="card">
+    <div class="hud" id="hud" hidden>
+      <div class="hud-row">
+        <span class="rlabel" id="rlabel">Manche 1/5</span>
+        <span class="score">Score <b id="score">0</b></span>
+      </div>
+      <div class="pips" id="pips"></div>
+    </div>
+
+    <section class="scr" id="intro">
+      <div class="hero">
+        <div class="burst"><span><b>5</b>prix à<br>deviner</span></div>
+        <h1 class="h1">Tu connais vraiment le prix des choses&nbsp;?</h1>
+      </div>
+      <p class="lead">Une partie par jour, deux minutes, les mêmes produits pour tout le monde. Et dans le doute, suis ton instinct.</p>
+      <div class="edswitch" id="edswitch" role="group" aria-label="Choisir le catalogue">
+        <button type="button" data-ed="promos" aria-pressed="true">Bons plans</button>
+        <button type="button" data-ed="sante" aria-pressed="false">Santé connectée</button>
+      </div>
+      <ul class="rules">
+        <li><span class="k">4 manches surprises</span><span class="v">Tirées au sort parmi 5 jeux : duel, estimation, plus ou moins, classement et équivalence.</span><span class="pt">750 pts</span></li>
+        <li><span class="k fin">Finale</span><span class="v">Un gros lot à estimer, et les points comptent double.</span><span class="pt">2 000 pts</span></li>
+      </ul>
+      <button class="btn" id="go" type="button">C'est parti</button>
+      <button class="btn ghost" id="intro-free" type="button" hidden>Rejouer hors-série</button>
+      <p class="tiny" id="intro-meta">Aucune inscription, aucun téléchargement.</p>
+    </section>
+
+    <section class="scr" id="duel" hidden>
+      <h2 class="q">Lequel coûte le plus cher&nbsp;?</h2>
+      <div class="duo">
+        <button class="opt" id="opt0" type="button">
+          <span class="glyph"><svg aria-hidden="true"><use href="#g-tag"></use></svg></span>
+          <span class="oname"></span><span class="odesc"></span>
+          <span class="oprice" hidden></span><span class="owin" hidden>le plus cher</span>
+        </button>
+        <span class="vs" aria-hidden="true">VS</span>
+        <button class="opt" id="opt1" type="button">
+          <span class="glyph"><svg aria-hidden="true"><use href="#g-tag"></use></svg></span>
+          <span class="oname"></span><span class="odesc"></span>
+          <span class="oprice" hidden></span><span class="owin" hidden>le plus cher</span>
+        </button>
+      </div>
+      <div class="after" id="duel-after" hidden aria-live="polite">
+        <p class="verdict" id="d-verdict"></p>
+        <p class="kv" id="d-gap"></p>
+        <p class="note" id="d-note"></p>
+        <p class="pts" id="d-pts"></p>
+      </div>
+    </section>
+
+    <section class="scr" id="est" hidden>
+      <div class="finband" id="finband" hidden>Finale · points doublés</div>
+      <div class="prod">
+        <div class="glyph"><svg aria-hidden="true"><use id="eglyph" href="#g-tag"></use></svg></div>
+        <div>
+          <div class="pname" id="pname"></div>
+          <div class="pdesc" id="pdesc"></div>
+        </div>
+      </div>
+      <div class="play" id="est-play">
+        <div class="tagbox">
+          <span class="lbl">Ton prix</span>
+          <output class="tagprice" id="guess" for="slider">160 €</output>
+        </div>
+        <input type="range" id="slider" min="0" max="1000" value="500" step="1" aria-label="Ton estimation du prix, en euros">
+        <div class="scale" aria-hidden="true">
+          <span style="left:0">10 €</span><span style="left:29.1%">50 €</span><span style="left:58.3%">250 €</span><span style="left:100%">2 500 €</span>
+        </div>
+        <div class="fine">
+          <button class="nudge" id="minus" type="button">− 5 €</button>
+          <button class="nudge" id="plus" type="button">+ 5 €</button>
+        </div>
+      </div>
+      <div class="after" id="est-after" hidden aria-live="polite">
+        <div class="ruler" aria-hidden="true">
+          <div class="r-track"></div>
+          <span class="r-lab me" id="rl-me">Toi</span><span class="r-dot me" id="rd-me"></span>
+          <span class="r-dot real" id="rd-real"></span><span class="r-lab real" id="rl-real">Vrai prix</span>
+        </div>
+        <div class="revrow">
+          <div class="burst big" id="rburst"><span><small>Vrai prix</small><b id="real">—</b><i id="francs"></i></span></div>
+          <div class="facts" id="facts">
+            <p class="verdict" id="e-verdict"></p>
+            <p class="kv">Ta réponse : <b id="e-guess"></b> · écart <b id="e-gap"></b></p>
+            <p class="pts" id="e-pts"></p>
+          </div>
+        </div>
+        <p class="note" id="e-note"></p>
+      </div>
+    </section>
+
+    <section class="scr" id="pom" hidden>
+      <div class="prod">
+        <div class="glyph"><svg aria-hidden="true"><use id="pom-glyph" href="#g-tag"></use></svg></div>
+        <div><div class="pname" id="pom-name"></div><div class="pdesc" id="pom-desc"></div></div>
+      </div>
+      <h2 class="q" id="pom-q"></h2>
+      <div class="duo2">
+        <button class="opt big" id="pom-lo" type="button"><span class="oname">▼ Moins</span></button>
+        <button class="opt big" id="pom-hi" type="button"><span class="oname">▲ Plus</span></button>
+      </div>
+      <div class="after" id="pom-after" hidden aria-live="polite">
+        <div class="revrow">
+          <div class="burst big" id="pom-burst"><span><small>Vrai prix</small><b id="pom-real">—</b></span></div>
+          <div class="facts"><p class="verdict" id="pom-verdict"></p><p class="kv" id="pom-gap"></p><p class="pts" id="pom-pts"></p></div>
+        </div>
+        <p class="note" id="pom-note"></p>
+      </div>
+    </section>
+
+    <section class="scr" id="rankq" hidden>
+      <h2 class="q">Du moins cher au plus cher</h2>
+      <p class="hint" id="rank-hint"></p>
+      <div class="ranklist" id="rank-list"></div>
+      <div class="after" id="rank-after" hidden aria-live="polite">
+        <p class="verdict" id="rank-verdict"></p>
+        <p class="kv" id="rank-order"></p>
+        <p class="note" id="rank-note"></p>
+        <p class="pts" id="rank-pts"></p>
+      </div>
+    </section>
+
+    <section class="scr" id="equiv" hidden>
+      <div class="prod">
+        <div class="glyph"><svg aria-hidden="true"><use id="eq-glyph" href="#g-tag"></use></svg></div>
+        <div><div class="pname" id="eq-name"></div><div class="pdesc" id="eq-desc"></div></div>
+      </div>
+      <h2 class="q" id="eq-q"></h2>
+      <div class="grid2" id="eq-opts"></div>
+      <div class="after" id="eq-after" hidden aria-live="polite">
+        <p class="verdict" id="eq-verdict"></p>
+        <p class="kv" id="eq-calc"></p>
+        <p class="note" id="eq-note"></p>
+        <p class="pts" id="eq-pts"></p>
+      </div>
+    </section>
+
+    <section class="scr" id="final" hidden>
+      <div class="ticket-wrap"><div class="ticket" id="ticket"></div></div>
+      <div class="rankbox">
+        <span class="ranklbl">Ton profil d'acheteur</span>
+        <span class="rank" id="rank"></span>
+        <span class="ranksub" id="ranksub"></span>
+      </div>
+      <div class="row2">
+        <button class="btn" id="share" type="button">Copier mon score</button>
+        <button class="btn ghost" id="again" type="button">Rejouer hors-série</button>
+      </div>
+      <textarea id="sharebox" readonly hidden aria-label="Ton score à copier"></textarea>
+      <button class="linkbtn" id="home" type="button">← Retour à l'accueil</button>
+      <p class="next" id="next"></p>
+      <div class="fb" id="fb">
+        <h2 class="shop-h">Ton avis en 10 secondes</h2>
+        <p class="shop-sub">Le jeu est tout neuf. Ton avis aide à l'améliorer, même s'il pique.</p>
+        <div class="fbq">
+          <span class="fbl" id="fbl-note">Ta note</span>
+          <div class="chips" role="group" aria-labelledby="fbl-note" id="fb-note">
+            <button type="button" data-v="Bof 😕" aria-pressed="false">😕 Bof</button>
+            <button type="button" data-v="Sympa 🙂" aria-pressed="false">🙂 Sympa</button>
+            <button type="button" data-v="Génial 😍" aria-pressed="false">😍 Génial</button>
+          </div>
+        </div>
+        <div class="fbq">
+          <span class="fbl" id="fbl-again">Tu rejoueras demain ?</span>
+          <div class="chips" role="group" aria-labelledby="fbl-again" id="fb-again">
+            <button type="button" data-v="Oui" aria-pressed="false">Oui</button>
+            <button type="button" data-v="Peut-être" aria-pressed="false">Peut-être</button>
+            <button type="button" data-v="Non" aria-pressed="false">Non</button>
+          </div>
+        </div>
+        <div class="fbq">
+          <label class="fbl" for="fb-text">Ce qui t'a plu ou agacé</label>
+          <textarea id="fb-text" maxlength="400" rows="3" placeholder="Une phrase suffit."></textarea>
+        </div>
+        <a class="btn" id="fb-tally" href="https://tally.so/r/1Wd8vb" target="_blank" rel="noopener" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none">Donner mon avis (30 s)</a>
+        <p class="shop-sub" style="text-align:center">Ou, si tu préfères l'envoyer toi-même par message :</p>
+        <button class="btn ghost" id="fb-send" type="button">Copier mon avis</button>
+        <textarea id="fb-box" readonly hidden aria-label="Ton avis à copier"></textarea>
+        <p class="fbmsg" id="fb-msg" aria-live="polite"></p>
+      </div>
+      <div class="shop" id="shop">
+        <h2 class="shop-h">Les produits du jour</h2>
+        <p class="shop-sub">Envie de voir ce qu'ils coûtent vraiment aujourd'hui ? Les prix changent, surtout en ce moment.</p>
+        <ul class="shoplist" id="shoplist"></ul>
+        <p class="disc">Liens affiliés. En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises. Ça ne change rien au prix que tu paies.</p>
+      </div>
+      <p class="tip" id="tip"></p>
+    </section>
+
+    <button class="btn" id="action" type="button" hidden>Valider mon prix</button>
+  </main>
+
+  <p class="foot"><span id="by"></span> Prix publics conseillés relevés en novembre 2026, hors promotions. Ils ont pu bouger depuis.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== RÉGLAGES : c'est ici que tu modifies ===== */
+var CONFIG={
+  amazonTag:"chasseurdep06-21", /* identifiant Amazon par défaut (chaque catalogue a le sien plus bas) */
+  shareUrl:"https://claude.ai/artifact/RoYunDDPxeUcHH1SA3drAd", /* l'adresse du jeu, ajoutée au score partagé */
+  defaultEdition:"promos",
+  showSwitch:true,     /* false pour cacher le choix du catalogue */
+  showFeedback:true,   /* false pour retirer l'encadré « Ton avis » après la phase de test */
+  feedbackTo:"David",  /* à qui les testeurs envoient leur avis */
+  editions:{
+    promos:{label:"Bons plans",by:"Chasseur de Promos",url:"https://linktr.ee/chasseurdepromos",tag:"chasseurdep06-21"},
+    sante:{label:"Santé connectée",by:"MySentinelSolutions",url:"https://mysentinelsolutions.com",tag:"mysentinels-21"}
+  }
+};
+
+/* n = nom, s = nom court (ticket), d = descriptif, p = prix public en €, g = pictogramme, t = la petite phrase après coup */
+var PROMOS=[
+ {n:"AirTag 2",s:"AirTag 2",d:"le traqueur à accrocher aux clés",p:35,g:"g-tag",t:"35 € pièce, 119 € les quatre. Le prix de la paix quand on cherche ses clés tous les matins."},
+ {n:"Xiaomi Smart Band 10",s:"Smart Band 10",d:"le bracelet d'activité",p:49.99,g:"g-watch",t:"Jusqu'à 21 jours d'autonomie annoncés. Ton téléphone, lui, réclame sa prise avant le dîner."},
+ {n:"Stanley Quencher 1,18 L",s:"Stanley 1,18 L",d:"le gobelet isotherme star des réseaux",p:54.90,g:"g-cup",t:"Oui, c'est un gobelet. Isotherme, très joli, avec une paille. Mais un gobelet."},
+ {n:"LEGO Game Boy",s:"LEGO Game Boy",d:"la console culte, version briques",p:59.99,g:"g-console",t:"421 pièces, zéro pile et aucune partie possible. On le veut quand même sur l'étagère."},
+ {n:"Withings Body Smart",s:"Body Smart",d:"la balance connectée",p:99.95,g:"g-scale",t:"Elle a un mode qui masque ton poids à l'écran. La seule balance qui a du tact."},
+ {n:"Theragun Mini",s:"Theragun Mini",d:"le pistolet de massage de poche",p:199,g:"g-gun",t:"199 € pour se faire masser par une perceuse très polie. Tes mollets disent merci."},
+ {n:"Kindle Paperwhite 2026",s:"Kindle Paperwhite",d:"la liseuse d'Amazon, cuvée 2026 (16 Go)",p:209.99,g:"g-reader",t:"La cuvée 2026 est arrivée avec une hausse de prix. Les livres, eux, restent en supplément."},
+ {n:"AirPods Pro 3",s:"AirPods Pro 3",d:"les écouteurs antibruit d'Apple",p:249,g:"g-buds",t:"249 € pour ne plus entendre ton collègue mâcher. Certains appellent ça un investissement."},
+ {n:"Meta Quest 3S",s:"Quest 3S",d:"le casque de réalité virtuelle (128 Go)",p:379.99,g:"g-vr",t:"Son prix a grimpé au printemps 2026. La réalité virtuelle rattrape la réalité tout court."},
+ {n:"Oura Ring 5",s:"Oura Ring 5",d:"la bague connectée qui surveille ton sommeil",p:429,g:"g-ring",t:"Ajoute l'abonnement à 5,99 € par mois. Une alliance, au moins, on ne la paye qu'une fois."},
+ {n:"Apple Watch Series 12",s:"Apple Watch S12",d:"la montre d'Apple (42 mm, GPS)",p:449,g:"g-watch",t:"449 € pour qu'elle te dise de te lever. Ta mère le faisait gratuitement."},
+ {n:"Sony WH-1000XM6",s:"Sony XM6",d:"le casque à réduction de bruit",p:449,g:"g-head",t:"Le silence est d'or. Enfin, 449 €, pour être précis."},
+ {n:"Nintendo Switch 2",s:"Switch 2",d:"la console de Nintendo, vendue seule",p:499.99,g:"g-pad",t:"Elle a pris 30 € en septembre 2026. Une console qui augmente après sa sortie, on aura tout vu."},
+ {n:"Dyson Airwrap i.d.",s:"Dyson Airwrap",d:"le coiffant-séchant connecté",p:549,g:"g-wand",t:"Il se connecte à ton téléphone en Bluetooth. Au cas où tes cheveux auraient une mise à jour."},
+ {n:"PlayStation 5",s:"PS5",d:"la console de Sony, avec lecteur de disque",p:649.99,g:"g-pad",t:"Sortie à 499,99 € en 2020, elle a pris 100 € d'un coup en avril 2026. Plus rentable qu'un Livret A."},
+ {n:"Meta Ray-Ban Display",s:"Ray-Ban Display",d:"les lunettes avec un écran dans le verre",p:899,g:"g-glass",t:"Arrivées en France en octobre 2026. Tu peux enfin lire tes messages en faisant semblant d'écouter."},
+ {n:"iPhone 18 Pro",s:"iPhone 18 Pro",d:"le dernier iPhone Pro (256 Go)",p:1479,g:"g-phone",t:"1 479 €, et le chargeur n'est toujours pas dans la boîte."},
+ {n:"Thermomix TM7",s:"Thermomix TM7",d:"le robot cuiseur des repas de famille",p:1599,g:"g-pot",t:"À ce prix, il fait la soupe, la pâte à pizza et un joli trou dans le budget."},
+ {n:"Timbre Lettre verte",s:"Timbre",d:"pour une lettre jusqu'à 20 g",p:1.52,g:"g-stamp",t:"Il a encore augmenté au 1er janvier 2026. Écrire à sa grand-mère devient un produit de luxe."},
+ {n:"Spotify Premium",s:"Spotify (1 mois)",d:"un mois d'abonnement individuel",p:12.14,g:"g-music",t:"12,14 €, le prix le plus bizarre de la partie. Ne cherche pas, on n'a pas compris non plus."},
+ {n:"Netflix Standard",s:"Netflix (1 mois)",d:"un mois d'abonnement, sans pub",p:14.99,g:"g-tv",t:"Près de 180 € par an pour revoir la même série pour la quatrième fois."},
+ {n:"Consultation chez le généraliste",s:"Généraliste",d:"une consultation, médecin secteur 1",p:30,g:"g-doc",t:"30 € la consultation, en partie remboursés. Le plus cher, c'est souvent d'obtenir le rendez-vous."},
+ {n:"IKEA Billy",s:"Billy",d:"la bibliothèque blanche (80 × 202 cm)",p:59.99,g:"g-shelf",t:"Vendue par millions. Et il reste toujours une vis en trop à la fin du montage."},
+ {n:"Amazon Prime",s:"Prime (1 an)",d:"l'abonnement annuel",p:69.90,g:"g-box",t:"Livraison rapide, Prime Video, et cette petite voix qui dit « tant qu'à faire, j'ajoute un truc au panier »."},
+ {n:"Passeport",s:"Passeport",d:"le timbre fiscal pour un adulte",p:86,g:"g-passport",t:"86 € pour une photo où personne n'a jamais été beau."}
+];
+var SANTE=[
+ {n:"Loop Quiet 2",s:"Loop Quiet 2",d:"les bouchons d'oreilles réutilisables",p:19.95,g:"g-buds",t:"Moins de 20 € pour ne plus entendre ronfler. Le meilleur investissement du couple."},
+ {n:"Xiaomi Smart Band 10",s:"Smart Band 10",d:"le bracelet d'activité",p:49.99,g:"g-watch",t:"Jusqu'à 21 jours d'autonomie annoncés. Ton téléphone, lui, réclame sa prise avant le dîner."},
+ {n:"Polar H10",s:"Polar H10",d:"la ceinture cardio des sportifs",p:79.92,g:"g-heart",t:"Plus précise qu'une montre au poignet. Ton cœur s'emballe surtout en voyant le prix des montres."},
+ {n:"Withings Body Smart",s:"Body Smart",d:"la balance connectée",p:99.95,g:"g-scale",t:"Elle a un mode qui masque ton poids à l'écran. La seule balance qui a du tact."},
+ {n:"Theragun Mini",s:"Theragun Mini",d:"le pistolet de massage de poche",p:199,g:"g-gun",t:"199 € pour se faire masser par une perceuse très polie. Tes mollets disent merci."},
+ {n:"AirPods Pro 3",s:"AirPods Pro 3",d:"les écouteurs qui suivent aussi ton cœur",p:249,g:"g-buds",t:"Ils mesurent ton rythme cardiaque pendant le sport et coupent le bruit de la salle. Le silence n'a pas de prix. Enfin si, 249 €."},
+ {n:"Hyperice Hypervolt 2",s:"Hypervolt 2",d:"le pistolet de massage des kinés",p:249,g:"g-gun",t:"Cinq embouts, trois vitesses, et jamais un mot plus haut que l'autre. Le kiné idéal."},
+ {n:"Garmin Forerunner 165",s:"Forerunner 165",d:"la montre GPS pour la course à pied",p:279,g:"g-watch",t:"Elle calcule ton allure, ta VO2max et ta récupération. Pas combien de fois tu iras vraiment courir."},
+ {n:"Oura Ring 5",s:"Oura Ring 5",d:"la bague connectée qui surveille ton sommeil",p:429,g:"g-ring",t:"Ajoute l'abonnement à 5,99 € par mois. Une alliance, au moins, on ne la paye qu'une fois."},
+ {n:"Apple Watch Series 12",s:"Apple Watch S12",d:"la montre d'Apple (42 mm, GPS)",p:449,g:"g-watch",t:"449 € pour qu'elle te dise de te lever. Ta mère le faisait gratuitement."},
+ {n:"Consultation chez le généraliste",s:"Généraliste",d:"une consultation, médecin secteur 1",p:30,g:"g-doc",t:"30 € la consultation, en partie remboursés. Le plus cher, c'est souvent d'obtenir le rendez-vous."}
+];
+var POOLS={promos:PROMOS,sante:SANTE};
+
+/* Unités de la manche « Équivalence » : « avec ce prix-là, tu t'offres combien de… ? » */
+var UNITS={
+ promos:[
+  {ref:"Timbre Lettre verte",pl:"timbres Lettre verte",short:"timbres",per:"le timbre",p:1.52,t:"De quoi écrire à toute la famille, cousins éloignés compris."},
+  {ref:"Netflix Standard",pl:"mois de Netflix Standard",short:"mois de Netflix",per:"le mois",p:14.99,t:"Assez pour voir toutes les séries, et ne toujours pas savoir quoi regarder ce soir."},
+  {ref:"Spotify Premium",pl:"mois de Spotify Premium",short:"mois de Spotify",per:"le mois",p:12.14,t:"Des années de musique sans pub, ou un seul objet. À toi de voir."},
+  {ref:"IKEA Billy",pl:"bibliothèques Billy",short:"Billy",per:"la bibliothèque",p:59.99,t:"De quoi tapisser un salon entier. Prévois les clés Allen."}
+ ],
+ sante:[
+  {ref:"Consultation chez le généraliste",pl:"consultations chez le généraliste",short:"consultations",per:"la consultation",p:30,t:"Calculé au tarif de base. En vrai, l'Assurance maladie en rembourse une bonne partie."},
+  {ref:"",pl:"mois d'abonnement Oura",short:"mois d'Oura",per:"le mois",p:5.99,t:"L'abonnement Oura coûte 5,99 € par mois. Mis bout à bout, ça finit par chiffrer."},
+  {ref:"Loop Quiet 2",pl:"paires de Loop Quiet 2",short:"Loop Quiet",per:"la paire",p:19.95,t:"Assez de bouchons d'oreilles pour ne plus jamais entendre personne ronfler."}
+ ]
+};
+
+var DUEL_OK=["Bien vu.","Exact. On ne te la fait pas.","Dans le mille. Facile, dis-tu ? Attends la suite."];
+var DUEL_KO=["Raté. Une chance sur deux, pourtant.","Eh non. Le marketing a encore gagné.","Perdu. On ne dira rien à personne."];
+var EST={
+ "🎯":{hi:["Pile dessus. Tu bosses au rayon, avoue.","Au cordeau. Tu lis les catalogues pour le plaisir ?"],lo:["Pile dessus. Tu bosses au rayon, avoue.","Chirurgical. Les vendeurs te craignent."]},
+ "🟩":{hi:["Un poil trop haut, mais c'est du beau travail.","Presque. On sent l'habitué des comparateurs."],lo:["Un poil trop bas, mais joli coup d'œil.","Presque. Ta carte bleue te fait confiance."]},
+ "🟨":{hi:["Un peu généreux. Les vendeurs t'aiment déjà."],lo:["Un peu optimiste. On aimerait tous que tu aies raison."]},
+ "🟧":{hi:["Tu as vu large. Heureusement, ce n'est pas toi qui fixes les prix."],lo:["Tu es resté bloqué en 2015. C'était le bon temps."]},
+ "🟥":{hi:["À ce prix-là, il fait aussi le café et la vaisselle.","Tu confonds avec le modèle plaqué or."],lo:["À ce prix-là, il est tombé du camion.","Tu as oublié un zéro, ou tu négocies très bien ?"]}
+};
+var RANKS=[
+ [4500,"Légende du ticket de caisse","Tu peux négocier une cuisine équipée sans trembler."],
+ [3600,"Radar à bonnes affaires","Le Black Friday n'a qu'à bien se tenir."],
+ [2600,"Client averti","Il en vaut deux, paraît-il. Quelques surprises, mais ta carte bleue respire."],
+ [1500,"Chouchou des vendeurs","Ils te voient arriver de loin, et ils sourient."],
+ [0,"Le marketing t'adore","Reviens demain, ça reste entre nous."]
+];
+var TIPS=[
+ "Une réduction doit être calculée sur le prix le plus bas des 30 derniers jours. Un « -50 % » sur un prix gonflé la veille, c'est interdit.",
+ "Le Black Friday tombe le lendemain du 4e jeudi de novembre. Les promos, elles, commencent souvent une semaine avant.",
+ "Avant de craquer sur un prix barré, regarde l'historique du prix. Une « bonne affaire » l'est parfois depuis six mois."
+];
+
+/* ---------- outils ---------- */
+var REDUCED=false;try{REDUCED=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+var $=function(id){return document.getElementById(id);};
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function nf(v,d){return v.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/[   ]/g," ");}
+function fmt(v){var c=Math.abs(v-Math.round(v))>0.004;return nf(v,c?2:0)+" €";}
+
+var MIN=10,MAX=2500,STEPS=1000,LR=Math.log(MAX/MIN);
+function toEuro(t){return MIN*Math.exp(LR*t/STEPS);}
+function toPos(v){return STEPS*Math.log(v/MIN)/LR;}
+function unit(v){return v<100?1:v<500?5:v<1000?10:25;}
+function snap(v){var u=unit(v);return Math.min(MAX,Math.max(MIN,Math.round(v/u)*u));}
+
+function mid(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+var TODAY=mid(new Date()),EPOCH=new Date(2026,10,10);
+var DAY=Math.max(1,Math.round((TODAY-EPOCH)/864e5)+1);
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* Seuil « plus ou moins » : entre 18 et 38 % au-dessous ou au-dessus du vrai prix, arrondi proprement */
+function threshold(p,x){
+  var f=x<.5?0.62+x*0.4:1.18+(x-.5)*0.5,v=p*f;
+  var u=v<5?0.1:v<20?0.5:v<100?5:v<500?10:v<1000?50:100;
+  var t=Math.round(Math.round(v/u)*u*100)/100;
+  if(t<=0)t=u;if(Math.abs(t-p)<0.01)t+=u;return t;
+}
+function equivOpts(ans,r){
+  var f=[0.45,0.65,1.5,2.2];f.splice(Math.floor(r()*4),1);
+  var o=[ans],i,n=1;
+  for(i=0;i<f.length;i++){var v=Math.max(1,Math.round(ans*f[i]));if(o.indexOf(v)<0)o.push(v);}
+  while(o.length<4){if(o.indexOf(ans+n)<0)o.push(ans+n);n++;}
+  return o.sort(function(x,y){return x-y;});
+}
+/* 4 manches tirées au sort parmi 5 types, puis la finale (gros lot, points doublés) */
+function buildGame(seed){
+  var r=mulberry32(seed*7919+13),a=POOLS[ED].slice(),i,j,k;
+  function shuf(x){for(var i=x.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=x[i];x[i]=x[j];x[j]=t;}return x;}
+  function take(test){for(var i=0;i<a.length;i++){if(test(a[i]))return a.splice(i,1)[0];}return null;}
+  shuf(a);
+  var fin=take(function(x){return x.p>=400;});
+  var types=shuf(["duel","est","pom","rank","equiv"]).slice(0,4),rounds=[];
+  types.forEach(function(ty){
+    var R=null;
+    if(ty==="equiv"){
+      var us=shuf(UNITS[ED].slice());
+      for(var u=0;u<us.length&&!R;u++){
+        var U=us[u],it=take(function(x){return x.p>=U.p*6&&x.n!==U.ref;});
+        if(it){a=a.filter(function(x){return x.n!==U.ref;});var ans=Math.floor(it.p/U.p);R={type:"equiv",item:it,unit:U,ans:ans,opts:equivOpts(ans,r)};}
+      }
+    }else if(ty==="rank"){
+      for(i=0;i<a.length&&!R;i++)for(j=i+1;j<a.length&&!R;j++)for(k=j+1;k<a.length&&!R;k++){
+        var ps=[a[i].p,a[j].p,a[k].p].sort(function(x,y){return x-y;});
+        if(ps[1]/ps[0]>=1.08&&ps[2]/ps[1]>=1.08&&ps[2]/ps[0]<=6){var C=a.splice(k,1)[0],B=a.splice(j,1)[0],A=a.splice(i,1)[0];R={type:"rank",items:[A,B,C]};}
+      }
+    }else if(ty==="duel"){
+      for(i=0;i<a.length&&!R;i++)for(j=i+1;j<a.length&&!R;j++){
+        var ra=Math.max(a[i].p,a[j].p)/Math.min(a[i].p,a[j].p);
+        if(ra>=1.04&&ra<=2.6){var B2=a.splice(j,1)[0],A2=a.splice(i,1)[0];R={type:"duel",items:r()<.5?[A2,B2]:[B2,A2]};}
+      }
+    }else if(ty==="pom"){
+      var it2=take(function(){return true;});
+      if(it2)R={type:"pom",item:it2,th:threshold(it2.p,r())};
+    }
+    if(!R){R={type:"est",item:take(function(x){return x.p>=10;})};}
+    rounds.push(R);
+  });
+  rounds.push({type:"fin",item:fin});
+  return rounds;
+}
+
+/* ---------- mémoire locale (série, record, partie du jour) ---------- */
+function edFromHash(){var h=(location.hash||"").slice(1);return CONFIG.editions[h]?h:CONFIG.defaultEdition;}
+var ED=edFromHash(),KEY="pdd2-"+ED;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+function curStreak(st){return (st.lastDay===DAY||st.lastDay===DAY-1)?(st.streak||0):0;}
+
+var S={free:false,seed:DAY,rounds:buildGame(DAY),i:0,res:[],phase:"intro",guess:160};
+function total(){return S.res.reduce(function(a,b){return a+b.pts;},0);}
+function rankOf(t){for(var i=0;i<RANKS.length;i++){if(t>=RANKS[i][0])return RANKS[i];}return RANKS[RANKS.length-1];}
+
+/* ---------- affichage ---------- */
+var SCR=["intro","duel","est","pom","rankq","equiv","final"],timer=null;
+function show(name){
+  SCR.forEach(function(s){$(s).hidden=s!==name;});
+  $("hud").hidden=(name==="intro"||name==="final");
+  if(name!=="final"&&timer){clearInterval(timer);timer=null;}
+}
+function paintStreak(){
+  var n=curStreak(load()),el=$("streak");
+  if(n>0){el.hidden=false;el.textContent="🔥 Série : "+n+(n>1?" jours":" jour");}else{el.hidden=true;}
+}
+function news(){
+  var y=TODAY.getFullYear(),first=new Date(y,10,1),thu=1+((4-first.getDay()+7)%7);
+  var bf=new Date(y,10,thu+22),xmas=new Date(y,11,25);
+  var dBF=Math.round((bf-TODAY)/864e5),dX=Math.round((xmas-TODAY)/864e5);
+  if(dBF>1)return "<b>J-"+dBF+" avant le Black Friday.</b> Qui connaît les vrais prix ne se fait pas avoir par les fausses promos.";
+  if(dBF===1)return "<b>Black Friday demain.</b> Dernière révision des prix avant la bataille.";
+  if(dBF===0)return "<b>C'est le Black Friday.</b> Joue d'abord, achète ensuite : tu y verras plus clair.";
+  if(dX>1)return "<b>J-"+dX+" avant Noël.</b> Même le Père Noël compare les prix cette année.";
+  if(dX===1)return "<b>Noël, c'est demain.</b> Trop tard pour comparer, pile à temps pour jouer.";
+  if(dX===0)return "<b>Joyeux Noël.</b> Devine combien ont coûté tes cadeaux, on ne dira rien.";
+  return "<b>Une partie par jour.</b> Les mêmes produits pour tout le monde, à comparer entre collègues.";
+}
+function paintHud(){
+  var h="";
+  for(var i=0;i<5;i++){
+    var c="pip";
+    if(i<S.res.length){var b=S.res[i].b;c+=(b==="🎯"||b==="🟩")?" g":(b==="🟥"?" b":" w");}
+    else if(i===S.i){c+=" now";}
+    h+='<i class="'+c+'"></i>';
+  }
+  $("pips").innerHTML=h;
+  $("score").textContent=nf(total(),0);
+}
+function countTo(el,from,to,ms,done){
+  if(REDUCED||ms<=0){el.textContent=fmt(to);if(done)done();return;}
+  var t0=performance.now();
+  function f(now){
+    var k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);
+    el.textContent=fmt(k<1?Math.round(from+(to-from)*e):to);
+    if(k<1){requestAnimationFrame(f);}else if(done){done();}
+  }
+  requestAnimationFrame(f);
+}
+function confetti(){
+  if(REDUCED)return;
+  var c=document.createElement("canvas");c.id="fx";document.body.appendChild(c);
+  var w=c.width=window.innerWidth,h=c.height=window.innerHeight,x=c.getContext("2d");
+  var cs=getComputedStyle(document.documentElement);
+  var cols=[cs.getPropertyValue("--promo").trim(),cs.getPropertyValue("--promo-ink").trim(),cs.getPropertyValue("--brand").trim()];
+  var P=[],i;
+  for(i=0;i<70;i++){P.push({x:w/2,y:h*.42,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,s:5+Math.random()*6,r:Math.random()*6,c:cols[i%3]});}
+  var t0=performance.now();
+  function f(now){
+    var k=(now-t0)/1400;x.clearRect(0,0,w,h);
+    P.forEach(function(p){p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);
+      x.globalAlpha=Math.max(0,1-k);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore();});
+    if(k<1){requestAnimationFrame(f);}else{c.remove();}
+  }
+  requestAnimationFrame(f);
+}
+
+/* ---------- manches ---------- */
+var slider=$("slider"),action=$("action"),opts=[$("opt0"),$("opt1")];
+
+function setGuess(v,fromSlider){
+  S.guess=snap(v);
+  $("guess").textContent=fmt(S.guess);
+  if(!fromSlider){slider.value=Math.round(toPos(S.guess));}
+  $("minus").textContent="− "+fmt(unit(S.guess-.01));
+  $("plus").textContent="+ "+fmt(unit(S.guess));
+}
+slider.addEventListener("input",function(){setGuess(toEuro(+slider.value),true);});
+$("minus").addEventListener("click",function(){setGuess(S.guess-unit(S.guess-.01));});
+$("plus").addEventListener("click",function(){setGuess(S.guess+unit(S.guess));});
+
+function fillOpt(k,it){
+  var o=opts[k];
+  o.className="opt";o.disabled=false;
+  o.querySelector("use").setAttribute("href","#"+it.g);
+  o.querySelector(".oname").textContent=it.n;
+  o.querySelector(".odesc").textContent=cap(it.d);
+  o.querySelector(".oprice").hidden=true;
+  o.querySelector(".owin").hidden=true;
+}
+function renderRound(){
+  var R=S.rounds[S.i];
+  show({duel:"duel",est:"est",fin:"est",pom:"pom",rank:"rankq",equiv:"equiv"}[R.type]);
+  var lab={duel:"Duel",est:"Estimation",fin:"Finale",pom:"Plus ou moins",rank:"Classement",equiv:"Équivalence"}[R.type];
+  $("rlabel").innerHTML="Manche "+(S.i+1)+"/5 <em>· "+lab+"</em>";
+  paintHud();
+  try{window.scrollTo(0,0);}catch(e){}
+  if(R.type==="pom"){renderPom(R);return;}
+  if(R.type==="rank"){renderRank(R);return;}
+  if(R.type==="equiv"){renderEquiv(R);return;}
+  if(R.type==="duel"){
+    S.phase="duel";
+    fillOpt(0,R.items[0]);fillOpt(1,R.items[1]);
+    $("duel-after").hidden=true;
+    action.hidden=true;
+  }else{
+    S.phase="est";
+    var it=R.item;
+    $("finband").hidden=R.type!=="fin";
+    $("eglyph").setAttribute("href","#"+it.g);
+    $("pname").textContent=it.n;
+    $("pdesc").textContent=cap(it.d);
+    $("est-play").hidden=false;$("est-after").hidden=true;
+    setGuess(toEuro(500));
+    action.hidden=false;action.textContent="Valider mon prix";
+  }
+}
+function commit(r){
+  S.res.push(r);
+  paintHud();
+  if(!S.free){
+    var st=load();
+    st.day=DAY;st.res=S.res;st.done=S.res.length>=5;
+    if(st.done){
+      var t=total();
+      st.streak=(st.lastDay===DAY-1)?(st.streak||0)+1:(st.lastDay===DAY?(st.streak||1):1);
+      st.lastDay=DAY;st.best=Math.max(st.best||0,t);st.played=(st.played||0)+1;
+    }
+    save(st);
+  }
+  action.hidden=false;
+  action.textContent=S.i>=4?"Voir mon ticket":"Manche suivante";
+}
+function pickDuel(k){
+  if(S.phase!=="duel")return;
+  S.phase="shown";
+  var R=S.rounds[S.i],A=R.items[0],B=R.items[1],win=A.p>B.p?0:1,ok=k===win;
+  var W=R.items[win],L=R.items[1-win];
+  opts.forEach(function(o,idx){
+    o.disabled=true;
+    o.classList.add(idx===win?"win":"lose");
+    if(idx===k){o.classList.add("picked");}
+    var pr=o.querySelector(".oprice");pr.hidden=false;
+    countTo(pr,0,R.items[idx].p,650);
+  });
+  opts[win].querySelector(".owin").hidden=false;
+  $("d-verdict").textContent=(ok?"🟩 ":"🟥 ")+rnd(ok?DUEL_OK:DUEL_KO);
+  $("d-gap").innerHTML="<b>"+esc(W.n)+"</b> coûte "+fmt(W.p-L.p)+" de plus.";
+  $("d-note").textContent=W.t;
+  var dp=$("d-pts");dp.textContent=ok?"+750 points":"+0 point";dp.className="pts "+(ok?"g":"b");
+  $("duel-after").hidden=false;
+  commit({k:"duel",label:A.s+" / "+B.s,b:ok?"🟩":"🟥",pts:ok?750:0,sub:W.s+" : "+fmt(W.p)+" · "+L.s+" : "+fmt(L.p)});
+}
+opts[0].addEventListener("click",function(){pickDuel(0);});
+opts[1].addEventListener("click",function(){pickDuel(1);});
+
+/* ---------- plus ou moins ---------- */
+var POM_OK=["Bien senti.","Exact, tu as le compas dans l'œil.","Gagné. Les étiquettes n'ont pas de secret pour toi."];
+var POM_KO=["Raté, c'était de l'autre côté.","Perdu. Ce prix t'a bien eu.","Eh non, pile l'inverse."];
+var pomBtns=[$("pom-lo"),$("pom-hi")];
+function renderPom(R){
+  S.phase="pom";var it=R.item;
+  $("pom-glyph").setAttribute("href","#"+it.g);$("pom-name").textContent=it.n;$("pom-desc").textContent=cap(it.d);
+  $("pom-q").textContent="Plus ou moins de "+fmt(R.th)+" ?";
+  pomBtns.forEach(function(b){b.disabled=false;b.className="opt big";});
+  $("pom-after").hidden=true;action.hidden=true;
+}
+function pickPom(hi){
+  if(S.phase!=="pom")return;S.phase="shown";
+  var R=S.rounds[S.i],it=R.item,isHi=it.p>R.th,ok=hi===isHi;
+  pomBtns.forEach(function(b,i){b.disabled=true;b.classList.add(((i===1)===isHi)?"right":"lose");});
+  pomBtns[hi?1:0].classList.add("picked");
+  $("pom-verdict").textContent=(ok?"🟩 ":"🟥 ")+rnd(ok?POM_OK:POM_KO);
+  $("pom-gap").textContent="Soit "+fmt(Math.abs(it.p-R.th))+(isHi?" de plus":" de moins")+" que "+fmt(R.th)+".";
+  $("pom-note").textContent=it.t;
+  var pp=$("pom-pts");pp.textContent=ok?"+750 points":"+0 point";pp.className="pts "+(ok?"g":"b");
+  $("pom-after").hidden=false;
+  var bu=$("pom-burst");bu.classList.remove("pop");void bu.offsetWidth;bu.classList.add("pop");
+  countTo($("pom-real"),R.th,it.p,800);
+  commit({k:"pom",label:it.s,b:ok?"🟩":"🟥",pts:ok?750:0,sub:"Plus ou moins de "+fmt(R.th)+" ? · Vrai prix : "+fmt(it.p)});
+}
+pomBtns[0].addEventListener("click",function(){pickPom(false);});
+pomBtns[1].addEventListener("click",function(){pickPom(true);});
+
+/* ---------- classement ---------- */
+var RANK_TXT={3:"Classement parfait. Chapeau.",1:"Un sur trois. Le podium est à revoir.",0:"Tout faux. Dans l'ordre inverse, c'était presque ça."};
+var rankOrder=[];
+function paintRank(){
+  [].forEach.call($("rank-list").children,function(b,i){
+    var pos=rankOrder.indexOf(i),bd=b.querySelector(".rbadge");
+    bd.textContent=pos<0?"":String(pos+1);bd.className="rbadge"+(pos<0?"":" on");
+  });
+  var h=["Touche d'abord le moins cher.","Puis celui du milieu.","Et le plus cher pour finir."];
+  $("rank-hint").textContent=rankOrder.length<3?h[rankOrder.length]+(rankOrder.length?" Touche à nouveau un produit pour annuler.":""):"C'est bon ? Valide ton classement.";
+  action.hidden=rankOrder.length<3;action.textContent="Valider mon classement";
+}
+function renderRank(R){
+  S.phase="rank";rankOrder=[];
+  $("rank-list").innerHTML=R.items.map(function(it){
+    return '<button class="ritem" type="button"><span class="rbadge" aria-hidden="true"></span><span class="glyph"><svg aria-hidden="true"><use href="#'+it.g+'"></use></svg></span>'+
+      '<span class="nm">'+esc(it.n)+'<small>'+esc(cap(it.d))+'</small></span><span class="oprice" hidden></span></button>';
+  }).join("");
+  [].forEach.call($("rank-list").children,function(b,i){b.addEventListener("click",function(){
+    if(S.phase!=="rank")return;
+    var pos=rankOrder.indexOf(i);
+    if(pos>=0){rankOrder=rankOrder.slice(0,pos);}else if(rankOrder.length<3){rankOrder.push(i);}
+    paintRank();
+  });});
+  $("rank-after").hidden=true;$("rank-hint").hidden=false;paintRank();
+}
+function validateRank(){
+  if(S.phase!=="rank"||rankOrder.length<3)return;
+  S.phase="shown";action.hidden=true;
+  var R=S.rounds[S.i],its=R.items;
+  var good=[0,1,2].sort(function(x,y){return its[x].p-its[y].p;});
+  var n=0;rankOrder.forEach(function(ix,pos){if(good[pos]===ix)n++;});
+  var pts=n===3?750:n*250,b=n===3?"🟩":(n?"🟨":"🟥");
+  [].forEach.call($("rank-list").children,function(btn,i){
+    btn.disabled=true;
+    var pos=rankOrder.indexOf(i),bd=btn.querySelector(".rbadge");
+    bd.textContent="";bd.className="rbadge "+(good[pos]===i?"ok":"ko");
+    var pr=btn.querySelector(".oprice");pr.hidden=false;countTo(pr,0,its[i].p,650);
+  });
+  $("rank-hint").hidden=true;
+  $("rank-verdict").textContent=b+" "+RANK_TXT[n];
+  $("rank-order").textContent="Le bon ordre : "+good.map(function(i){return its[i].s+" ("+fmt(its[i].p)+")";}).join(" < ");
+  $("rank-note").textContent=its[good[2]].t;
+  var rp=$("rank-pts");rp.textContent="+"+nf(pts,0)+(pts>1?" points":" point");rp.className="pts "+(n===3?"g":(n?"w":"b"));
+  $("rank-after").hidden=false;
+  commit({k:"rank",label:good.map(function(i){return its[i].s;}).join(" < "),b:b,pts:pts,sub:(n===3?"Ordre parfait":n+" sur 3 bien placé")+" · "+good.map(function(i){return fmt(its[i].p);}).join(" < ")});
+}
+
+/* ---------- équivalence ---------- */
+var EQ_OK=["Bien calculé.","Exact. Ta calculette mentale est en forme.","Gagné, et sans tableur."];
+var EQ_KO=["Raté. Les petites dépenses, ça monte vite.","Perdu. Ça fait réfléchir, hein ?","Eh non. Les maths, c'est traître."];
+function renderEquiv(R){
+  S.phase="equiv";var it=R.item;
+  $("eq-glyph").setAttribute("href","#"+it.g);$("eq-name").textContent=it.n;$("eq-desc").textContent=cap(it.d);
+  $("eq-q").textContent="Avec le prix de ce produit, tu t'offres combien de "+R.unit.pl+" ?";
+  $("eq-opts").innerHTML=R.opts.map(function(v){return '<button class="opt num" type="button"><span class="oname">'+nf(v,0)+'</span></button>';}).join("");
+  [].forEach.call($("eq-opts").children,function(b,k){b.addEventListener("click",function(){pickEquiv(k);});});
+  $("eq-after").hidden=true;action.hidden=true;
+}
+function pickEquiv(k){
+  if(S.phase!=="equiv")return;S.phase="shown";
+  var R=S.rounds[S.i],it=R.item,U=R.unit,ok=R.opts[k]===R.ans;
+  [].forEach.call($("eq-opts").children,function(b,i){b.disabled=true;b.classList.add(R.opts[i]===R.ans?"right":"lose");if(i===k)b.classList.add("picked");});
+  $("eq-verdict").textContent=(ok?"🟩 ":"🟥 ")+rnd(ok?EQ_OK:EQ_KO);
+  $("eq-calc").innerHTML="<b>"+esc(it.n)+"</b> coûte "+fmt(it.p)+". À "+fmt(U.p)+" "+esc(U.per)+", ça fait <b>"+nf(R.ans,0)+" "+esc(U.pl)+"</b>.";
+  $("eq-note").textContent=U.t;
+  var qp=$("eq-pts");qp.textContent=ok?"+750 points":"+0 point";qp.className="pts "+(ok?"g":"b");
+  $("eq-after").hidden=false;
+  commit({k:"equiv",label:it.s+" en "+U.short,b:ok?"🟩":"🟥",pts:ok?750:0,sub:"Réponse : "+nf(R.ans,0)+" · Prix : "+fmt(it.p)});
+}
+
+function band(err){return err<=.03?"🎯":err<=.10?"🟩":err<=.25?"🟨":err<=.50?"🟧":"🟥";}
+function validate(){
+  if(S.phase!=="est")return;
+  S.phase="shown";
+  var R=S.rounds[S.i],it=R.item,g=S.guess,err=Math.abs(g-it.p)/it.p,hi=g>it.p;
+  var max=R.type==="fin"?1000:750;
+  var base=err<=.03?max:Math.max(0,Math.round(max*(1-err/.6)));
+  var mult=R.type==="fin"?2:1,p=base*mult,b=band(err);
+  $("est-play").hidden=true;$("est-after").hidden=false;action.hidden=true;
+
+  var pm=Math.min(100,Math.max(0,toPos(g)/STEPS*100)),pr=Math.min(100,Math.max(0,toPos(it.p)/STEPS*100));
+  var cl=function(v){return Math.min(88,Math.max(12,v));};
+  $("rd-me").style.left=pm+"%";$("rl-me").style.left=cl(pm)+"%";$("rl-me").textContent="Toi : "+fmt(g);
+  $("rd-real").style.left=pr+"%";$("rl-real").style.left=cl(pr)+"%";
+
+  var pct=Math.round(err*100);
+  $("e-guess").textContent=fmt(g);
+  $("e-gap").textContent=pct===0?"0 %":(hi?"+":"−")+pct+" %";
+  $("e-verdict").textContent=b+" "+rnd(EST[b][hi?"hi":"lo"]);
+  $("e-note").textContent=it.t;
+  var ep=$("e-pts");
+  ep.textContent="+"+nf(p,0)+(p>1?" points":" point")+(mult===2&&base>0?" ("+nf(base,0)+" × 2)":"");
+  ep.className="pts "+((b==="🎯"||b==="🟩")?"g":(b==="🟥"?"b":"w"));
+  $("francs").textContent="≈ "+nf(Math.round(it.p*6.55957),0)+" francs";
+
+  var hide=[$("facts"),$("e-note"),$("rd-real"),$("rl-real"),$("francs")];
+  hide.forEach(function(e){e.classList.add("wait");});
+  var burst=$("rburst");burst.classList.remove("pop");void burst.offsetWidth;burst.classList.add("pop");
+  countTo($("real"),g,it.p,1000,function(){
+    hide.forEach(function(e){e.classList.remove("wait");});
+    if(b==="🎯"){confetti();}
+    commit({k:R.type,label:it.s,b:b,pts:p,sub:"Toi : "+fmt(g)+" · Vrai prix : "+fmt(it.p)+(mult===2?" · ×2":"")});
+  });
+}
+action.addEventListener("click",function(){
+  if(S.phase==="est"){validate();return;}
+  if(S.phase==="rank"){validateRank();return;}
+  if(S.phase!=="shown")return;
+  if(S.res.length>=5){showFinal();return;}
+  S.i=S.res.length;renderRound();
+});
+
+/* ---------- ticket final ---------- */
+function showFinal(){
+  show("final");action.hidden=true;S.phase="done";
+  var t=total(),st=load(),rk=rankOf(t),K={duel:"DUEL",est:"ESTIM",fin:"FINALE",pom:"+/−",rank:"CLASS.",equiv:"ÉQUIV."};
+  var date=TODAY.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  var h='<div class="t-head">LE PRIX DU DOUTE</div>';
+  h+='<div class="t-sub">'+(S.free?"Partie hors-série":"Partie n° "+DAY)+" · "+esc(date)+"</div>";
+  h+='<div class="t-rule"></div><ol class="t-lines">';
+  S.res.forEach(function(r){
+    h+='<li><div class="t-l"><span class="t-k">'+(K[r.k]||"")+'</span><span class="t-n">'+esc(r.label)+'</span><span>'+esc(r.b)+'</span><span class="t-p">'+nf(r.pts,0)+"</span></div>";
+    h+='<div class="t-d">'+esc(r.sub).split(" · ").map(function(x){return "<span>"+x+"</span>";}).join(" · ")+"</div></li>";
+  });
+  h+='</ol><div class="t-rule"></div>';
+  h+='<div class="t-total"><span>TOTAL</span><span>'+nf(t,0)+" pts</span></div>";
+  h+='<div class="t-of"><span>sur 5 000</span><span>'+(S.free?"hors-série":"record perso : "+nf(Math.max(st.best||0,t),0))+"</span></div>";
+  h+='<div class="t-rule"></div><div class="t-grid">'+S.res.map(function(r){return esc(r.b);}).join("")+"</div>";
+  h+='<div class="t-thanks">MERCI DE TA VISITE, À DEMAIN<br>'+esc(CONFIG.editions[ED].by.toUpperCase())+'</div><div class="barcode"></div>';
+  $("ticket").innerHTML=h;
+  $("rank").textContent=rk[1];$("ranksub").textContent=rk[2];
+  $("tip").innerHTML="<b>Le savais-tu ?</b> "+esc(TIPS[DAY%TIPS.length]);
+  renderShop();
+  $("fb-tally").href="https://tally.so/r/1Wd8vb?catalogue="+encodeURIComponent(CONFIG.editions[ED].label)+"&score="+total();
+  $("sharebox").hidden=true;$("share").textContent="Copier mon score";
+  paintStreak();
+  if(timer){clearInterval(timer);timer=null;}
+  if(S.free){
+    $("next").textContent="Partie hors-série : elle ne compte pas pour ta série.";
+  }else{
+    var tick=function(){
+      var n=new Date(),nx=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((nx-n)/1000));
+      var p2=function(v){return (v<10?"0":"")+v;};
+      $("next").textContent="Nouvelle partie dans "+Math.floor(s/3600)+" h "+p2(Math.floor(s%3600/60))+" min "+p2(s%60)+" s";
+    };
+    tick();timer=setInterval(tick,1000);
+  }
+}
+function shareText(){
+  var t=total(),st=load(),out=[];
+  out.push("Le Prix du Doute"+(ED!=="promos"?" · "+CONFIG.editions[ED].label:"")+" "+(S.free?"(hors-série)":"n° "+DAY));
+  out.push(S.res.map(function(r){return r.b;}).join("")+"  "+nf(t,0)+"/5 000");
+  out.push(rankOf(t)[1]);
+  if(!S.free&&curStreak(st)>1){out.push("🔥 Série : "+curStreak(st)+" jours");}
+  if(CONFIG.shareUrl){out.push(CONFIG.shareUrl+(ED!==CONFIG.defaultEdition?"#"+ED:""));}
+  return out.join("\n");
+}
+$("share").addEventListener("click",function(){
+  var txt=shareText(),btn=$("share");
+  var ok=function(){btn.textContent="Copié, colle-le où tu veux";setTimeout(function(){btn.textContent="Copier mon score";},2200);};
+  var fallback=function(){var b=$("sharebox");b.hidden=false;b.value=txt;b.focus();b.select();btn.textContent="Sélectionné : fais Copier";};
+  try{navigator.clipboard.writeText(txt).then(ok,fallback);}catch(e){fallback();}
+});
+function dailyRes(){var st=load();return (st.day===DAY&&st.res)?st.res.slice():[];}
+function startFree(){
+  S.free=true;S.seed=100000+Math.floor(Math.random()*9e8);S.rounds=buildGame(S.seed);S.i=0;S.res=[];
+  renderRound();
+}
+function goHome(){
+  if(timer){clearInterval(timer);timer=null;}
+  S={free:false,seed:DAY,rounds:buildGame(DAY),i:0,res:[],phase:"intro",guess:160};
+  paintStreak();showIntro();
+  try{window.scrollTo(0,0);}catch(e){}
+}
+$("again").addEventListener("click",startFree);
+$("intro-free").addEventListener("click",startFree);
+$("home").addEventListener("click",goHome);
+$("logo").addEventListener("click",goHome);
+$("go").addEventListener("click",function(){
+  S.free=false;S.seed=DAY;S.rounds=buildGame(DAY);S.res=dailyRes();S.i=Math.min(4,S.res.length);
+  if(S.res.length>=5){showFinal();}else{renderRound();}
+});
+
+/* ---------- produits du jour (liens Amazon) ---------- */
+function amazonUrl(it){
+  var tag=CONFIG.editions[ED].tag||CONFIG.amazonTag;
+  return "https://www.amazon.fr/s?k="+encodeURIComponent(it.n)+(tag?"&tag="+encodeURIComponent(tag):"");
+}
+function renderShop(){
+  var seen={},list=[];
+  S.rounds.forEach(function(R){(R.items||[R.item]).forEach(function(it){if(!seen[it.n]){seen[it.n]=1;list.push(it);}});});
+  $("shoplist").innerHTML=list.map(function(it){
+    return '<li><span class="glyph"><svg aria-hidden="true"><use href="#'+it.g+'"></use></svg></span>'+
+      '<span class="nm">'+esc(it.n)+'<small>'+esc(cap(it.d))+'</small></span>'+
+      '<a href="'+esc(amazonUrl(it))+'" target="_blank" rel="sponsored noopener">Voir le prix</a></li>';
+  }).join("");
+}
+
+/* ---------- avis des testeurs (copié puis envoyé par message) ---------- */
+var FB={note:"",again:""};
+function chipGroup(id,key){
+  var bs=document.querySelectorAll("#"+id+" button");
+  [].forEach.call(bs,function(b){b.addEventListener("click",function(){
+    FB[key]=b.getAttribute("data-v");
+    [].forEach.call(bs,function(x){x.setAttribute("aria-pressed",String(x===b));});
+  });});
+}
+chipGroup("fb-note","note");chipGroup("fb-again","again");
+function feedbackText(){
+  var t=total(),txt=$("fb-text").value.trim(),out=["Mon avis sur Le Prix du Doute"+(ED!=="promos"?" ("+CONFIG.editions[ED].label+")":"")+" :"];
+  if(FB.note)out.push("Note : "+FB.note);
+  if(FB.again)out.push("Rejouer demain : "+FB.again);
+  if(txt)out.push("« "+txt+" »");
+  out.push("Mon score : "+S.res.map(function(r){return r.b;}).join("")+" "+nf(t,0)+"/5 000");
+  return out.join("\n");
+}
+$("fb-send").addEventListener("click",function(){
+  var msg=$("fb-msg"),btn=$("fb-send");
+  if(!FB.note&&!FB.again&&!$("fb-text").value.trim()){msg.className="fbmsg err";msg.textContent="Choisis au moins une note, ou écris un mot.";return;}
+  var txt=feedbackText(),to=CONFIG.feedbackTo;
+  var ok=function(){msg.className="fbmsg";msg.textContent="Copié ! Colle-le dans ta conversation"+(to?" avec "+to:"")+". Merci 🙏";btn.textContent="Copier à nouveau";};
+  var fallback=function(){var b=$("fb-box");b.hidden=false;b.value=txt;b.focus();b.select();msg.className="fbmsg";msg.textContent="Ton avis est sélectionné : copie-le, puis envoie-le"+(to?" à "+to:"")+".";};
+  try{navigator.clipboard.writeText(txt).then(ok,fallback);}catch(e){fallback();}
+});
+
+/* ---------- éditions (catalogues) ---------- */
+function paintEdition(){
+  var E=CONFIG.editions[ED];
+  $("edlabel").textContent=E.label.toUpperCase();
+  $("by").innerHTML='Un jeu proposé par <a href="'+esc(E.url)+'" target="_blank" rel="noopener">'+esc(E.by)+"</a>.";
+  [].forEach.call(document.querySelectorAll("#edswitch button"),function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-ed")===ED));});
+  $("edswitch").hidden=!CONFIG.showSwitch;
+  $("fb").hidden=!CONFIG.showFeedback;
+}
+function setEdition(e){
+  if(!CONFIG.editions[e]||e===ED)return;
+  ED=e;KEY="pdd2-"+ED;
+  paintEdition();$("news").innerHTML=news();
+  goHome();
+}
+[].forEach.call(document.querySelectorAll("#edswitch button"),function(b){
+  b.addEventListener("click",function(){var e=b.getAttribute("data-ed");setEdition(e);try{location.hash=e;}catch(x){}});
+});
+window.addEventListener("hashchange",function(){setEdition(edFromHash());});
+
+/* ---------- démarrage ---------- */
+function showIntro(){
+  show("intro");action.hidden=true;S.phase="intro";
+  var st=load(),date=TODAY.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  $("intro-meta").textContent="Partie n° "+DAY+" · "+date+(st.best?" · ton record : "+nf(st.best,0)+" pts":"");
+  var r=dailyRes();
+  $("go").textContent=r.length>=5?"Revoir mon ticket du jour":(r.length?"Reprendre ma partie":"C'est parti");
+  $("intro-free").hidden=r.length<5;
+}
+function boot(d){
+  paintEdition();
+  $("news").innerHTML=news();
+  paintStreak();
+  if(d&&d.seed&&d.started){
+    S.free=!!d.free;S.seed=d.seed;S.rounds=buildGame(d.seed);S.res=d.res||[];S.i=Math.min(4,S.res.length);
+    if(S.res.length>=5){showFinal();}else{renderRound();}
+    return;
+  }
+  var st=load();
+  if(st.day===DAY&&st.res&&st.res.length){
+    S.res=st.res;S.i=Math.min(4,S.res.length);
+    if(S.res.length>=5){showFinal();}else{renderRound();}
+  }else{
+    showIntro();
+  }
+}
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot){try{hot.snapshot(function(){return {seed:S.seed,free:S.free,res:S.res,started:S.phase!=="intro"};});}catch(e){}}
+if(hot&&hot.ready){hot.ready(function(d){boot(d||null);});}else{boot((hot&&hot.data)||null);}
+})();
+</script>
+
+</body></html>
