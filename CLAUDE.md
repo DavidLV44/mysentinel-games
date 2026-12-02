@@ -1,7 +1,7 @@
 # MySentinel Games — mémoire du projet
 
 Mini-jeux web gratuits (PWA) de David Le Verge, sous la marque MySentinelSolutions (MSS).
-Jeux : "Arnaque ou pas ?" (dispo) et "Chasse au gaspi" (à construire).
+Jeux : "Arnaque ou pas ?" (dispo), "Le Prix du Doute" (dispo, sauvegarde dans `prix-du-doute/index.html`, version en ligne = artifact claude.ai RoYunDDPxeUcHH1SA3drAd) et "Chasse au gaspi" (à construire).
 
 ## Règles du projet
 - Tout en français, ton rassurant, pédagogue, un peu fun/décalé. Public : jeunes adultes + parents connectés.
@@ -18,6 +18,7 @@ Jeux : "Arnaque ou pas ?" (dispo) et "Chasse au gaspi" (à construire).
 - `assets/mockups.js` : rendu réaliste des écrans (sms, email, appel, video, reseau, annonce, appli, rue, enceinte).
 - `assets/illus.js` : pictogrammes SVG. `assets/style.css` : design et animations.
 - `manifest.webmanifest`, `sw.js` : PWA (penser à incrémenter la version de cache `msg-vN` à chaque modif d'assets).
+- `prix-du-doute/index.html` : jeu autonome (un seul fichier, prix relevés nov. 2026, affiliation Amazon + formulaire Tally). `CONFIG.shareUrl` pointe encore vers l'artifact.
 - `mentions.html` : placeholders [À COMPLÉTER] à remplir par David.
 
 ## À faire
